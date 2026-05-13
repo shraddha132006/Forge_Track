@@ -1,0 +1,114 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Canvas & Surfaces */
+  --bg-void:            #07070B;
+  --bg-canvas:          #0B0B11;
+  --bg-surface:         #111118;
+  --bg-surface-raised:  #16161F;
+  --bg-surface-inset:   #0E0E14;
+
+  /* Borders */
+  --border-subtle:      rgba(255, 255, 255, 0.06);
+  --border-default:     rgba(255, 255, 255, 0.10);
+  --border-strong:      rgba(255, 255, 255, 0.16);
+
+  /* Text */
+  --text-primary:       #F5F5F7;
+  --text-secondary:     #8A8A94;
+  --text-tertiary:      #52525B;
+  --text-inverse:       #0B0B11;
+
+  /* Accent — the cosmic glow */
+  --accent-glow:        #6366F1;
+  --accent-glow-soft:   rgba(99, 102, 241, 0.15);
+
+  /* Semantic Colors */
+  --success-fg:         #10B981;
+  --success-bg:         rgba(16, 185, 129, 0.12);
+  --success-border:     rgba(16, 185, 129, 0.25);
+
+  --danger-fg:          #F43F5E;
+  --danger-bg:          rgba(244, 63, 94, 0.12);
+  --danger-border:      rgba(244, 63, 94, 0.25);
+
+  --warning-fg:         #F59E0B;
+  --warning-bg:         rgba(245, 158, 11, 0.12);
+  --warning-border:     rgba(245, 158, 11, 0.25);
+
+  /* Fonts */
+  --font-display: 'Satoshi', 'Inter', system-ui, sans-serif;
+  --font-body:    'Inter', system-ui, sans-serif;
+  --font-mono:    'JetBrains Mono', 'SF Mono', monospace;
+
+  /* Shadows & Effects */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 0 0 1px var(--border-subtle);
+  --shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--border-default);
+  --shadow-focus: 0 0 0 3px rgba(99, 102, 241, 0.25);
+  
+  --glow-cosmic: radial-gradient(
+    ellipse 600px 300px at 50% -100px,
+    rgba(99, 102, 241, 0.18),
+    rgba(99, 102, 241, 0) 70%
+  );
+
+  --card-gradient: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.02) 0%,
+    rgba(255, 255, 255, 0) 50%
+  );
+}
+
+@layer base {
+  body {
+    @apply bg-void text-fg-primary font-body;
+    background-image: var(--glow-cosmic);
+    background-repeat: no-repeat;
+    min-height: 100vh;
+  }
+
+  /* Custom scrollbar for dark theme */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-void;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-surface-raised rounded-full border-2 border-void;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-border-strong;
+  }
+}
+
+@layer components {
+  .card-glass {
+    @apply bg-surface rounded-xl;
+    background-image: var(--card-gradient);
+    box-shadow: var(--shadow-card);
+  }
+  
+  .card-glass-raised {
+    @apply bg-surface-raised rounded-xl;
+    background-image: var(--card-gradient);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .text-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @keyframes progress-indefinite {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(300%); }
+  }
+  
+  .animate-progress-indefinite {
+    animation: progress-indefinite 2s infinite ease-in-out;
+  }
+}
+
