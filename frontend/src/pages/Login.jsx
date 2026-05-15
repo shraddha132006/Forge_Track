@@ -27,12 +27,12 @@ const Login = () => {
     console.log('USER:', user);
 
     if (session && user) {
-      const userRole = user.user_metadata?.role;
+      const userRole = user.role;
 
       const defaultRoute =
         userRole === 'mentor'
           ? '/dashboard'
-          : '/me/attendance';
+          : '/student-portal';
 
       const target =
         location.state?.from?.pathname || defaultRoute;

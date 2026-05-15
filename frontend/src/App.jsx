@@ -20,9 +20,17 @@ const MyAttendance = () => <Layout title="My Attendance"><div className="card-gl
 const UpcomingSessions = () => <Layout title="Upcoming Sessions"><div className="card-glass p-8 text-center"><p className="text-body-lg text-fg-secondary">Stay tuned for the schedule.</p></div></Layout>;
 const StudentMaterials = () => <Layout title="Study Materials"><div className="card-glass p-8 text-center"><p className="text-body-lg text-fg-secondary">Materials will be available here soon.</p></div></Layout>;
 
-const DashboardRouter = () => {
-  const { user } = useAuth();
-  return user?.role === 'mentor' ? <MentorDashboard /> : <StudentDashboard />;
+
+const RootRedirect = () => {
+  const { user, loading } = useAuth();
+
+  if (loading) return null;
+
+  if (!user) return <Navigate to="/login" replace />;
+
+  return user.role === 'mentor' 
+    ? <Navigate to="/dashboard" replace /> 
+    : <Navigate to="/student-portal" replace />;
 };
 
 function App() {
@@ -39,7 +47,16 @@ function App() {
             {/* Mentor Routes */}
             <Route path="/dashboard" element={
               <ProtectedRoute>
-                <DashboardRouter />
+                <RoleGuard allowedRole="mentor">
+                  <MentorDashboard />
+                </RoleGuard>
+              </ProtectedRoute>
+            } />
+            <Route path="/student-portal" element={
+              <ProtectedRoute>
+                <RoleGuard allowedRole="student">
+                  <StudentDashboard />
+                </RoleGuard>
               </ProtectedRoute>
             } />
             <Route path="/attendance" element={
@@ -95,7 +112,8 @@ function App() {
             } />
 
             {/* Root Redirect */}
-            <Route path="/" element={<Navigate to="/login" replace />} />
+            {/* Root Redirect */}
+            <Route path="/" element={<RootRedirect />} />
             
             {/* 404 Fallback */}
             <Route path="*" element={<Navigate to="/403" replace />} />

@@ -39,6 +39,7 @@ const Sidebar = () => {
 
   const studentLinks = [
     { label: 'My Portal', items: [
+      { to: '/student-portal', icon: LayoutDashboard, label: 'Dashboard' },
       { to: '/me/attendance', icon: UserCheck, label: 'My Attendance' },
       { to: '/me/upcoming', icon: Calendar, label: 'Upcoming' },
       { to: '/me/materials', icon: BookOpen, label: 'Materials' }

@@ -94,6 +94,37 @@ const UploadWizard = () => {
     }
   };
 
+  const handleFinalize = async () => {
+    setLoading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      if (selectedSheets.length > 0) formData.append('sheet_names', JSON.stringify(selectedSheets));
+      formData.append('usn_col', backendData.analysis.usn_col);
+      formData.append('date_cols', JSON.stringify(backendData.analysis.date_cols));
+      formData.append('conflict_resolution', conflictResolution.mode || 'skip');
+      if (missingDateInfo) formData.append('days_of_week', missingDateInfo);
+
+      const response = await fetch('http://localhost:8000/finalize-import', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) throw new Error('Import failed');
+      
+      const result = await response.json();
+      alert(`Import Successful! Imported ${result.imported} records across ${result.sessions} sessions.`);
+      setStep(1);
+      setFile(null);
+      setBackendData(null);
+    } catch (error) {
+      console.error(error);
+      alert('Error finalizing import.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const renderStepContent = () => {
     switch (step) {
       case 1:
@@ -158,7 +189,22 @@ const UploadWizard = () => {
                 <div className="h-2 bg-surface-inset rounded-full overflow-hidden">
                   <div className="h-full bg-accent-glow animate-progress-indefinite w-1/3"></div>
                 </div>
-                <p className="text-body-sm text-fg-tertiary italic">Mapping columns: USN, Student Name, and Attendance Dates found.</p>
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <p className="text-body-sm text-fg-primary">Detected Columns:</p>
+                      <ul className="text-xs text-fg-secondary list-disc pl-5">
+                        <li>USN: <span className="text-accent-glow font-mono">{backendData.analysis.usn_col}</span></li>
+                        <li>Name: <span className="text-accent-glow font-mono">{backendData.analysis.name_col}</span></li>
+                        <li>Dates: <span className="text-accent-glow font-mono">{backendData.analysis.date_cols?.join(', ')}</span></li>
+                      </ul>
+                    </div>
+                    {backendData.analysis.are_dates_missing && (
+                      <p className="text-body-sm text-warning italic">⚠️ The AI detected generic session headers instead of dates. You will need to provide schedule details in the next step.</p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-body-sm text-fg-tertiary italic">Mapping columns: USN, Student Name, and Attendance Dates found.</p>
+                )}
               </div>
             </div>
             <div className="pt-8 flex justify-end">
@@ -181,32 +227,52 @@ const UploadWizard = () => {
             <div className="space-y-4">
               <div className="p-6 bg-warning-bg/10 border border-warning-border/30 rounded-2xl flex gap-4">
                 <AlertCircle className="text-warning mt-1" size={24} />
-                <div className="space-y-2">
-                  <p className="font-bold text-fg-primary">Duplicate Session: May 7th, 2026</p>
-                  <p className="text-body-sm text-fg-secondary">This session already exists in ForgeTrack. How would you like to proceed?</p>
-                  <div className="flex gap-4 pt-2">
-                    <button className="text-xs font-bold uppercase tracking-widest text-fg-tertiary hover:text-fg-primary">Skip This Session</button>
-                    <button className="text-xs font-bold uppercase tracking-widest text-accent-glow hover:underline">Overwrite Existing</button>
+                <div className="space-y-4">
+                  <div>
+                    <p className="font-bold text-fg-primary">Conflict Detection</p>
+                    {backendData?.conflicts?.length > 0 ? (
+                      <ul className="text-body-sm text-fg-secondary list-disc pl-5 mt-2 space-y-1">
+                        {backendData.conflicts.map((c, i) => <li key={i}>{c.message}</li>)}
+                      </ul>
+                    ) : (
+                      <p className="text-body-sm text-fg-secondary mt-1">No existing sessions conflict with this import. If they do in the future, how would you like to proceed?</p>
+                    )}
+                  </div>
+                  <div className="flex gap-4 pt-2 border-t border-warning-border/30 mt-4">
+                    <button 
+                      onClick={() => setConflictResolution({ mode: 'skip' })}
+                      className={`text-xs font-bold uppercase tracking-widest ${conflictResolution.mode === 'skip' ? 'text-fg-primary underline' : 'text-fg-tertiary hover:text-fg-primary'}`}
+                    >
+                      Skip Existing
+                    </button>
+                    <button 
+                      onClick={() => setConflictResolution({ mode: 'overwrite' })}
+                      className={`text-xs font-bold uppercase tracking-widest ${conflictResolution.mode === 'overwrite' ? 'text-accent-glow underline' : 'text-fg-tertiary hover:text-fg-primary'}`}
+                    >
+                      Overwrite Existing
+                    </button>
                   </div>
                 </div>
               </div>
 
-              <div className="p-6 bg-surface-raised border border-border-default rounded-2xl space-y-4">
-                <div className="flex gap-4">
-                  <Calendar className="text-accent-glow mt-1" size={24} />
-                  <div className="space-y-1">
-                    <p className="font-bold text-fg-primary">Missing Dates Detected</p>
-                    <p className="text-body-sm text-fg-secondary">Some columns have attendance marks but no dates. On which days are these classes usually held?</p>
+              {backendData?.analysis?.are_dates_missing && (
+                <div className="p-6 bg-surface-raised border border-border-default rounded-2xl space-y-4">
+                  <div className="flex gap-4">
+                    <Calendar className="text-accent-glow mt-1" size={24} />
+                    <div className="space-y-2 flex-1">
+                      <p className="font-bold text-fg-primary">Missing Dates Information</p>
+                      <p className="text-body-sm text-fg-secondary">The AI detected generic session headers (e.g., Session 1). To generate actual dates, please enter the days of the week this class runs.</p>
+                      <input 
+                        type="text" 
+                        value={missingDateInfo}
+                        onChange={(e) => setMissingDateInfo(e.target.value)}
+                        placeholder="e.g. Mondays and Wednesdays" 
+                        className="w-full bg-surface-inset border border-border-default rounded-md px-4 py-3 text-sm focus:outline-none focus:border-accent-glow transition-all"
+                      />
+                    </div>
                   </div>
                 </div>
-                <input 
-                  type="text"
-                  placeholder="e.g. Mondays and Wednesdays"
-                  value={missingDateInfo}
-                  onChange={(e) => setMissingDateInfo(e.target.value)}
-                  className="w-full bg-surface-inset border border-border-default rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-accent-glow transition-all"
-                />
-              </div>
+              )}
             </div>
             <div className="pt-8 flex justify-end">
               <button
@@ -227,8 +293,13 @@ const UploadWizard = () => {
               </div>
               <h2 className="text-display-sm text-fg-primary">Ready to Import</h2>
               <p className="text-body-lg text-fg-secondary max-w-md mx-auto">
-                We've processed 12 sessions for 45 students. Everything looks clean.
+                We've mapped {backendData?.analysis?.date_cols?.length || 0} sessions for the student records found in <span className="font-mono text-accent-glow">{file?.name}</span>.
               </p>
+              {backendData?.analysis?.usn_col && (
+                <div className="text-xs text-fg-tertiary">
+                  Mapping by USN column: <span className="font-bold">{backendData.analysis.usn_col}</span>
+                </div>
+              )}
             </div>
             
             <div className="pt-8 flex justify-center gap-4">
@@ -239,6 +310,7 @@ const UploadWizard = () => {
                 Cancel
               </button>
               <button
+                onClick={handleFinalize}
                 className="bg-fg-primary text-void px-12 py-3 rounded-xl font-bold text-sm flex items-center gap-2 hover:bg-fg-primary/90 transition-all shadow-lg shadow-accent-glow/20"
               >
                 Finalize Import <Check size={18} />
